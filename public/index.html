@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resume Analyzer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #888;
+      margin-bottom: 32px;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: #16213e;
+      border-radius: 12px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+
+    .upload-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .file-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 40px 20px;
+      border: 2px dashed #334;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      color: #888;
+      font-size: 0.95rem;
+    }
+
+    .file-label:hover { border-color: #4e8cff; }
+    .file-label.has-file { border-color: #4e8cff; color: #4e8cff; }
+
+    input[type="file"] { display: none; }
+
+    .btn {
+      background: #4e8cff;
+      color: #fff;
+      border: none;
+      padding: 12px 32px;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+      width: 100%;
+    }
+
+    .btn:hover { background: #3a6fd8; }
+    .btn:disabled { background: #334; cursor: not-allowed; }
+
+    .loading {
+      text-align: center;
+      padding: 32px;
+      color: #4e8cff;
+      font-size: 1.1rem;
+    }
+
+    .loading::after {
+      content: "";
+      animation: dots 1.5s steps(3) infinite;
+    }
+
+    @keyframes dots {
+      0% { content: ""; }
+      33% { content: "."; }
+      66% { content: ".."; }
+      100% { content: "..."; }
+    }
+
+    .error {
+      background: #3a1525;
+      color: #ff6b6b;
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    /* Results */
+    .results h2 {
+      font-size: 1.3rem;
+      margin-bottom: 20px;
+      color: #fff;
+    }
+
+    .score-section { margin-bottom: 28px; }
+
+    .score-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .score-bar {
+      height: 16px;
+      background: #0f3460;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 8px;
+      transition: width 0.6s ease;
+    }
+
+    .section { margin-bottom: 24px; }
+
+    .section h3 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: #ccc;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .section ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .section ul li {
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+
+    .strengths li { background: #0d3320; color: #6bcb77; }
+    .gaps li { background: #3a1525; color: #ff6b6b; }
+
+    .keywords-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .keyword-tag {
+      background: #1a3a5c;
+      color: #4e8cff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .summary-text {
+      font-size: 1rem;
+      line-height: 1.6;
+      color: #ccc;
+    }
+
+    .recommendation-box {
+      background: #1a3a5c;
+      border-left: 4px solid #4e8cff;
+      padding: 16px 20px;
+      border-radius: 0 8px 8px 0;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #e0e0e0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Resume Analyzer</h1>
+    <p class="subtitle">Upload your resume and get AI-powered feedback</p>
+
+    <div class="card">
+      <div class="upload-area">
+        <label class="file-label" id="fileLabel">
+          Click to select a PDF resume
+        </label>
+        <input type="file" id="fileInput" accept=".pdf">
+        <button class="btn" id="analyzeBtn" disabled>Analyze</button>
+      </div>
+      <div id="error"></div>
+    </div>
+
+    <div id="loading" class="loading" style="display:none;">Analyzing your resume</div>
+    <div id="results"></div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const fileLabel = document.getElementById("fileLabel");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const errorDiv = document.getElementById("error");
+    const loadingDiv = document.getElementById("loading");
+    const resultsDiv = document.getElementById("results");
+
+    fileLabel.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (file) {
+        fileLabel.textContent = file.name;
+        fileLabel.classList.add("has-file");
+        analyzeBtn.disabled = false;
+      } else {
+        fileLabel.textContent = "Click to select a PDF resume";
+        fileLabel.classList.remove("has-file");
+        analyzeBtn.disabled = true;
+      }
+      errorDiv.innerHTML = "";
+      resultsDiv.innerHTML = "";
+    });
+
+    analyzeBtn.addEventListener("click", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      errorDiv.innerHTML = "";
+      resultsDiv.innerHTML = "";
+      loadingDiv.style.display = "block";
+      analyzeBtn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const res = await fetch("/analyze", { method: "POST", body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Analysis failed.");
+        }
+
+        renderResults(data);
+      } catch (err) {
+        errorDiv.innerHTML = '<div class="error">' + escapeHtml(err.message) + "</div>";
+      } finally {
+        loadingDiv.style.display = "none";
+        analyzeBtn.disabled = false;
+      }
+    });
+
+    function scoreColor(score) {
+      if (score >= 75) return "#6bcb77";
+      if (score >= 50) return "#f0c929";
+      return "#ff6b6b";
+    }
+
+    function renderResults(data) {
+      const color = scoreColor(data.score);
+
+      resultsDiv.innerHTML = `
+        <div class="card results">
+          <h2>Analysis Results</h2>
+
+          <div class="score-section">
+            <div class="score-label">
+              <span>Resume Score</span>
+              <span style="color:${color}">${data.score}/100</span>
+            </div>
+            <div class="score-bar">
+              <div class="score-fill" style="width:${data.score}%;background:${color}"></div>
+            </div>
+          </div>
+
+          <div class="section strengths">
+            <h3>Strengths</h3>
+            <ul>${data.strengths.map(s => "<li>" + escapeHtml(s) + "</li>").join("")}</ul>
+          </div>
+
+          <div class="section gaps">
+            <h3>Gaps</h3>
+            <ul>${data.gaps.map(g => "<li>" + escapeHtml(g) + "</li>").join("")}</ul>
+          </div>
+
+          <div class="section">
+            <h3>Recommended Keywords</h3>
+            <div class="keywords-list">
+              ${data.keywords.map(k => '<span class="keyword-tag">' + escapeHtml(k) + "</span>").join("")}
+            </div>
+          </div>
+
+          <div class="section">
+            <h3>Summary</h3>
+            <p class="summary-text">${escapeHtml(data.summary)}</p>
+          </div>
+
+          <div class="section">
+            <h3>Top Recommendation</h3>
+            <div class="recommendation-box">${escapeHtml(data.top_recommendation)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
